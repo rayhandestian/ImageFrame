@@ -28,6 +28,8 @@ import org.bukkit.World;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.MapMeta;
 import org.bukkit.map.MapCursor;
 import org.bukkit.map.MapView;
 
@@ -81,5 +83,25 @@ public abstract class NMSWrapper {
     public abstract List<ItemStack> giveItems(Player player, List<ItemStack> itemStacks);
 
     public abstract Key getWorldNamespacedKey(World world);
+
+    /**
+     * Returns the map id of a filled map item, or null if it has none.
+     * Reading it through ItemMeta copies the whole item, so versions with a cheaper way override this.
+     */
+    @SuppressWarnings("deprecation")
+    public Integer getMapId(ItemStack itemStack) {
+        if (!itemStack.hasItemMeta()) {
+            return null;
+        }
+        ItemMeta meta = itemStack.getItemMeta();
+        if (!(meta instanceof MapMeta)) {
+            return null;
+        }
+        MapMeta mapMeta = (MapMeta) meta;
+        if (!mapMeta.hasMapView()) {
+            return null;
+        }
+        return mapMeta.getMapId();
+    }
 
 }

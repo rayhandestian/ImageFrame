@@ -222,22 +222,17 @@ public class MapUtils {
         return true;
     }
 
+    @SuppressWarnings("deprecation")
     public static MapView getItemMapView(ItemStack itemStack) {
-        if (!isFilledMap(itemStack) || !itemStack.hasItemMeta()) {
+        if (!isFilledMap(itemStack)) {
             return null;
         }
-        ItemMeta meta = itemStack.getItemMeta();
-        if (!(meta instanceof MapMeta)) {
+        Integer mapId = NMS.getInstance().getMapId(itemStack);
+        if (mapId == null) {
             return null;
         }
-        MapMeta mapMeta = (MapMeta) meta;
-        if (!mapMeta.hasMapView()) {
-            return null;
-        }
-        if (mapMeta.hasMapId()) {
-            tryDeleteBlankDataFile(getMainWorld(), mapMeta.getMapId());
-        }
-        return mapMeta.getMapView();
+        tryDeleteBlankDataFile(getMainWorld(), mapId);
+        return Bukkit.getMap(mapId);
     }
 
     public static MapView getPlayerMapView(Player player) {

@@ -74,6 +74,9 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.map.MapCursor;
 import org.bukkit.map.MapView;
 
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -386,6 +389,43 @@ public class V1_21_11 extends NMSWrapper {
     public Key getWorldNamespacedKey(World world) {
         NamespacedKey key = world.getKey();
         return Key.key(key.getNamespace(), key.getKey());
+    }
+
+    // Paper's data component API reads the map id without building ItemMeta. It is looked up by reflection
+    // because this module compiles against Spigot; without Paper both handles stay null and the default path is used.
+    private static final MethodHandle PAPER_GET_MAP_ID;
+    private static final MethodHandle PAPER_MAP_ID_VALUE;
+
+    static {
+        MethodHandle getter = null;
+        MethodHandle mapIdValue = null;
+        try {
+            MethodHandles.Lookup lookup = MethodHandles.publicLookup();
+            Class<?> valuedType = Class.forName("io.papermc.paper.datacomponent.DataComponentType$Valued");
+            Object mapIdType = Class.forName("io.papermc.paper.datacomponent.DataComponentTypes").getField("MAP_ID").get(null);
+            MethodHandle getData = lookup.findVirtual(ItemStack.class, "getData", MethodType.methodType(Object.class, valuedType));
+            getter = MethodHandles.insertArguments(getData, 1, mapIdType);
+            mapIdValue = lookup.findVirtual(Class.forName("io.papermc.paper.datacomponent.item.MapId"), "id", MethodType.methodType(int.class))
+                    .asType(MethodType.methodType(int.class, Object.class));
+        } catch (Exception | LinkageError e) {
+            getter = null;
+            mapIdValue = null;
+        }
+        PAPER_GET_MAP_ID = getter;
+        PAPER_MAP_ID_VALUE = mapIdValue;
+    }
+
+    @Override
+    public Integer getMapId(ItemStack itemStack) {
+        if (PAPER_GET_MAP_ID == null) {
+            return super.getMapId(itemStack);
+        }
+        try {
+            Object mapId = (Object) PAPER_GET_MAP_ID.invokeExact(itemStack);
+            return mapId == null ? null : (int) PAPER_MAP_ID_VALUE.invokeExact(mapId);
+        } catch (Throwable e) {
+            throw new RuntimeException(e);
+        }
     }
 
 }
