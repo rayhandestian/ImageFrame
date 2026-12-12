@@ -85,8 +85,7 @@ public abstract class NMSWrapper {
     public abstract Key getWorldNamespacedKey(World world);
 
     /**
-     * Returns the map id of a filled map item, or null if it has none.
-     * Reading it through ItemMeta copies the whole item, so versions with a cheaper way override this.
+     * Returns the map id of a filled map item, or null if it has none. Reading it through ItemMeta copies the whole item, so versions with a cheaper way override this.
      */
     @SuppressWarnings("deprecation")
     public Integer getMapId(ItemStack itemStack) {
